@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aula Impostor · Inglés A1–A2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f4eb;color:#162e32;font:17px/1.45 system-ui}main{max-width:690px;margin:auto;padding:26px 16px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:14px}header{font-weight:850;margin-bottom:26px}small{font-weight:bold;color:#386962}section{background:white;padding:clamp(18px,5vw,34px);border:1px solid #cedbd5;border-radius:24px;box-shadow:0 6px 0 #dfe5dc}h1{font-size:clamp(31px,6vw,46px);letter-spacing:-.04em;line-height:1.06;margin:12px 0 18px}p{margin:10px 0 18px}label{display:block;font-weight:650;margin:14px 0;flex:1;min-width:0}input,select,textarea,button{font:inherit;border-radius:12px;padding:12px;width:100%;color:inherit;border:1px solid #a1b9b6;background:white}input,select,textarea{margin-top:6px}button{font-weight:750;cursor:pointer;margin:6px 0}button:hover{filter:brightness(.94)}.go{background:#095d55;color:white;border-color:#095d55}.tag{background:#ffdf81;border-radius:30px;padding:5px 13px;font-size:14px}.card{background:#123d40;color:#fff;text-align:center;padding:40px 12px;border-radius:19px;margin:18px 0;overflow-wrap:anywhere}.card strong{font-size:clamp(29px,7vw,50px);color:#ffdf81;display:block}details{padding:22px 5px}summary{cursor:pointer;font-weight:bold}[hidden],#paper{display:none}#error{color:#a12323}ol{padding-left:22px}li{margin-bottom:10px}
+@media print{main{display:none}#paper{display:block}body{background:white}.sheet{break-before:page;display:grid;grid-template-columns:1fr 1fr}.sheet div{border:1px dashed #555;break-inside:avoid;text-align:center;padding:6mm;overflow-wrap:anywhere}.sheet b{display:block;font-size:20pt}@page{size:A4;margin:12mm}}
+</style>
+<main>
+<header><span>◉ ◉　Aula Impostor</span><span class="tag">A1 · A2</span></header>
+<section id="setup">
+<small>INGLÉS EN GRUPO</small><h1>¿Quién improvisa?</h1>
+<p>Todos dan una pista en inglés. Alguien tendrá que hacerlo sin conocer la palabra.</p>
+<label>Tema<select id="topic"></select></label>
+<label id="customBox" hidden>Palabras separadas por comas<textarea id="words" maxlength="1200" placeholder="beach, river, mountain"></textarea></label>
+<div class="row"><label>Jugadores<input type="number" id="count" min="3" max="40" value="8"></label><label>Impostores<input type="number" min="1" max="19" id="spies" value="1"></label></div>
+<div id="error" role="alert"></div>
+<button class="go" id="start">Jugar con un dispositivo →</button>
+<button id="print">Imprimir tarjetas · hasta 6 rondas</button>
+</section>
+<section hidden id="play"><small id="step"></small><h1 id="title"></h1><div class="card"><strong id="secret"></strong><span id="hint" lang="en"></span></div><p id="note"></p><button class="go" id="next"></button><button id="exit">Volver al inicio</button></section>
+<details><summary>Cómo jugar en clase</summary><ol>
+<li>Asignen números en orden. En pantalla, pasa el dispositivo con la tarjeta oculta. En papel, recorta y mezcla cada ronda por separado.</li>
+<li>Cada participante da una pista sin decir la palabra. Para <i>apple</i> puedes decir <i>It grows on a tree.</i> El impostor escucha e improvisa.</li>
+<li>Voten por tantos jugadores como impostores haya. Revelen los roles. El grupo gana si identifica a todos. Si alguien escapa, ganan los impostores.</li>
+</ol></details>
+</main><div id="paper"></div>
+<script>
+const $=id=>document.getElementById(id)
+const banks={
+'Comida · A1':'apple,bread,rice,cheese,banana,soup,egg,milk',
+'Animales · A1':'dog,cat,fish,horse,rabbit,bird,cow,duck',
+'Escuela · A1':'pencil,desk,book,ruler,chair,backpack,pen,notebook',
+'Ropa · A1':'shirt,shoes,jacket,dress,hat,socks,skirt,coat',
+'Lugares · A2':'library,bakery,museum,hospital,market,airport,bridge,theater',
+'Acciones · A2':'whisper,climb,borrow,invite,repair,collect,travel,describe',
+'Tecnología · A2':'keyboard,screen,printer,mouse,charger,camera,laptop,headphones',
+'Mi vocabulario':''}
+for(const name of Object.keys(banks))$('topic').add(new Option(name,name))
+let pool=[],roles=[],word,player,n,k,action
+$('topic').onchange=()=>{$('customBox').hidden=!!banks[$('topic').value];pool=[]}
+function prepare(){
+ n=$('count').valueAsNumber;k=$('spies').valueAsNumber
+ const raw=banks[$('topic').value]||$('words').value
+ pool=[...new Set(raw.toLowerCase().split(/[,\n]/).map(x=>x.trim()).filter(Boolean))]
+ $('error').textContent=![n,k].every(Number.isInteger)||n<3||n>40||k<1||2*k>=n?'Elige de 3 a 40 jugadores y al menos un impostor. Los impostores deben ser minoría.':!pool.length||pool.some(w=>w.length>32)?'Escribe palabras de hasta 32 caracteres.':''
+ return !$('error').textContent
+}
+function draw(a){return a.splice(Math.floor(Math.random()*a.length),1)[0]}
+function deal(){const ids=Array.from({length:n},(_,i)=>i+1);return Array.from({length:k},()=>draw(ids))}
+function show(step,title,secret,hint,note,button,fn){
+ for(const [id,s] of Object.entries({step,title,secret,hint,note,next:button}))$(id).textContent=s
+ action=fn;$('title').tabIndex=-1;$('title').focus()
+}
+function round(){
+ if(!pool.length&&!prepare())return
+ word=draw(pool);roles=deal();player=1;$('setup').hidden=true;$('play').hidden=false;cover()
+}
+function cover(){show('REPARTO · '+player+' / '+n,'Jugador '+player,'?','Your turn','Solo tú debes mirar la pantalla.','Ver mi tarjeta',reveal)}
+function reveal(){
+ const spy=roles.includes(player)
+ show('TARJETA PRIVADA','Jugador '+player,spy?'IMPOSTOR':word,spy?'Listen and blend in.':'Give a clue. Keep it secret.','Memoriza tu tarjeta y ocúltala antes de pasar el dispositivo.','Ocultar tarjeta',()=>++player<=n?cover():vote())
+}
+function vote(){show('CONVERSACIÓN','¡Den sus pistas!','One clue each','It can…  ·  You can…  ·  It is…','Empieza el jugador '+(1+Math.floor(Math.random()*n))+'. Después voten por '+k+(k===1?' sospechoso.':' sospechosos.'),'Revelar resultado',()=>show('RESULTADO','La palabra era…',word,'','Impostores por número de jugador — '+roles.join(', '),pool.length?'Otra ronda':'Repetir tema',round))}
+$('next').onclick=()=>action()
+$('start').onclick=()=>{if(prepare())round()}
+$('exit').onclick=()=>{$('setup').hidden=false;$('play').hidden=true;$('secret').textContent='';pool=[]}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&action&&$('step').textContent==='TARJETA PRIVADA')cover()})
+$('print').onclick=()=>{
+ if(!prepare())return
+ $('paper').replaceChildren()
+ for(let r=1;r<=6&&pool.length;r++){
+ const page=document.createElement('div'),w=draw(pool),ids=deal()
+ page.className='sheet'
+ for(let i=1;i<=n;i++){
+ const card=document.createElement('div'),b=document.createElement('b')
+ b.textContent=ids.includes(i)?'IMPOSTOR':w
+ card.append('ROUND '+r,b,'Give a clue. Keep your role secret.');page.append(card)
+ }
+ $('paper').append(page)
+ }
+ window.print()
+}
+</script></html>
